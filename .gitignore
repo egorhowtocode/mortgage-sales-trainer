@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.log
+*.zip
+*.pptx
+*.pdf
+reports/
+.idea/
+.vscode/
+.DS_Store
+/Тестовое задание.md
+/Описание стажировки.md

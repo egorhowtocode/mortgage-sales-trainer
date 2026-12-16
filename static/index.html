@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Практика · Ипотечная консультация</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 7 0 0 1 16 0"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 16h.1m3.9 0h.1m3.9 0h.1"/></symbol>
+  </svg>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="currentColor" d="M8 2h20a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H16L7 35v-6a6 6 0 0 1-5-6V8a6 6 0 0 1 6-6Z"/>
+          <path fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" d="M10 15v2m5-6v10m5-13v16m5-11v6"/>
+        </svg>
+        Практика
+      </div>
+      <nav aria-label="Режим">
+        <button id="practice-nav" aria-current="page">Тренировка</button>
+        <button id="example-nav">Пример разбора</button>
+      </nav>
+      <button id="model" title="Режим работы и подключение модели">
+        <span id="provider">Подключение…</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Включите JavaScript в браузере для работы с тренажёром.</noscript>
+    <div id="alert" role="alert" hidden>
+      <span id="error"></span>
+      <button class="btn" id="retry">Повторить</button>
+    </div>
+    <section id="workspace" aria-labelledby="task">
+      <div class="heading">
+        <div>
+          <h1 id="task">Выбор срока ипотеки</h1>
+          <p>Помогите клиенту сопоставить ежемесячный платёж и переплату.</p>
+        </div>
+        <button class="btn" id="change" disabled><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg>Новый диалог</button>
+      </div>
+      <div class="layout">
+        <section class="panel chat" aria-label="Переписка">
+          <div class="chat-head">
+            <div class="avatar"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></div>
+            <div class="client">
+              <h2>Виртуальный клиент</h2>
+              <p id="scenario">Подготовка диалога…</p>
+            </div>
+            <div id="counter"></div>
+          </div>
+          <div class="log" id="messages" role="log" aria-label="Сообщения" tabindex="0"></div>
+          <div id="chat-status" role="status" hidden></div>
+          <form id="composer">
+            <div class="input-line">
+              <textarea rows="2" id="message" aria-label="Ваша реплика" placeholder="Напишите ответ клиенту…" maxlength="2000" disabled></textarea>
+              <button id="send" class="btn red" type="submit" disabled>
+                Отправить<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+              </button>
+            </div>
+          </form>
+          <div class="chat-tail">
+            <small id="hint">Enter — отправить, Shift + Enter — новая строка</small>
+            <button type="button" class="finish" id="finish" disabled>Завершить и оценить</button>
+          </div>
+        </section>
+        <aside>
+          <details class="panel terms" id="terms" open>
+            <summary><svg class="icon" aria-hidden="true"><use href="#i-calc"/></svg>Условия банка<svg class="icon arrow" aria-hidden="true"><use href="#i-down"/></svg></summary>
+            <div class="figures">
+              <div><small>Сумма кредита</small><strong>6 000 000 ₽</strong></div>
+              <div><small>Ставка в год</small><strong>6%</strong></div>
+            </div>
+            <table>
+              <caption class="sr">Предварительный расчёт на три срока</caption>
+              <thead><tr><th>Срок</th><th>В месяц</th><th>Проценты</th></tr></thead>
+              <tbody>
+                <tr class="initial"><th scope="row">20 лет</th><td>42 986 ₽</td><td>4,32 млн ₽</td></tr>
+                <tr><th scope="row">25 лет</th><td>38 658 ₽</td><td>5,60 млн ₽</td></tr>
+                <tr><th scope="row">30 лет</th><td>35 973 ₽</td><td>6,95 млн ₽</td></tr>
+              </tbody>
+            </table>
+            <p class="terms-note">Исходный срок — 20 лет. Проценты указаны за весь срок. Учебный расчёт без страховок, комиссий и досрочных платежей.</p>
+          </details>
+          <section class="example-box">
+            <h2>Как меняется оценка?</h2>
+            <p>Посмотрите два диалога с одним ответом сотрудника. В одном клиент сравнивает банки, в другом — нет.</p>
+            <button id="preview">Сравнить примеры<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </section>
+        </aside>
+      </div>
+      <small class="privacy">Используйте только вымышленные данные. При подключении модели переписка отправляется выбранному провайдеру.</small>
+    </section>
+    <section id="report" hidden aria-labelledby="report-title">
+      <div class="heading">
+        <div>
+          <h1 id="report-title" tabindex="-1">Разбор консультации</h1>
+          <p id="report-sub"></p>
+        </div>
+        <div class="row">
+          <button class="btn" id="download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Скачать JSON</button>
+          <button class="btn dark" id="next">Новый диалог</button>
+        </div>
+      </div>
+      <section id="variants" hidden aria-label="Варианты примера">
+        <div class="choices" role="group" aria-label="Упоминание конкурента">
+          <button id="with">С конкурентом</button>
+          <button id="without">Без конкурента</button>
+        </div>
+        <p id="insight" aria-live="polite"></p>
+      </section>
+      <div id="flags" hidden></div>
+      <div class="report-grid">
+        <section class="panel profile" aria-label="Профиль компетенций">
+          <div class="figures">
+            <div><small>Общая оценка</small><strong id="score"></strong></div>
+            <div><small>Индикаторы</small><strong id="coverage"></strong></div>
+          </div>
+          <div id="skills" role="group" aria-label="Выберите компетенцию"></div>
+          <p class="terms-note">Охват показывает число оценённых индикаторов. Вклад каждой применимой компетенции в итог одинаков.</p>
+        </section>
+        <div class="breakdown">
+          <section class="panel" id="detail" aria-live="polite"></section>
+          <details id="transcript" class="panel">
+            <summary>Вся переписка<svg class="icon arrow" aria-hidden="true"><use href="#i-down"/></svg></summary>
+            <div id="history"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="busy" role="status" hidden></div>
+  <dialog id="settings" aria-labelledby="settings-heading">
+    <form id="settings-form">
+      <div class="dialog-head">
+        <h2 id="settings-heading">Новый диалог</h2>
+        <button type="button" class="close" aria-label="Закрыть настройки"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <label for="persona">Профиль клиента</label>
+      <select id="persona"></select>
+      <label class="check"><input type="checkbox" id="compare">Клиент упоминает другой банк</label>
+      <p id="reset-note"></p>
+      <button class="btn red" type="submit">Начать тренировку</button>
+    </form>
+  </dialog>
+  <dialog id="connection" aria-labelledby="connection-heading">
+    <div class="dialog-head">
+      <h2 id="connection-heading">Режим работы</h2>
+      <button type="button" class="close" aria-label="Закрыть справку"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <strong id="active-provider"></strong>
+    <p>В демо клиент и оценщик действуют по заданным правилам. Можно проверить сценарий без подключения модели.</p>
+    <p>Чтобы использовать облачную или локальную модель, заполните файл <code>.env</code> по образцу <code>.env.example</code> на сервере и перезапустите тренажёр.</p>
+    <p>Ключи API храните на сервере. Не вводите их в диалоге.</p>
+  </dialog>
+</body>
+</html>
