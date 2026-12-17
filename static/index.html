@@ -161,9 +161,15 @@
       <button type="button" class="close" aria-label="Закрыть справку"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <strong id="active-provider"></strong>
-    <p>В демо клиент и оценщик действуют по заданным правилам. Можно проверить сценарий без подключения модели.</p>
-    <p>Чтобы использовать облачную или локальную модель, заполните файл <code>.env</code> по образцу <code>.env.example</code> на сервере и перезапустите тренажёр.</p>
-    <p>Ключи API храните на сервере. Не вводите их в диалоге.</p>
+    <p>В файле <code>.env</code> выберите режим, например <code>TRAINER_MODE=codex</code>, и перезапустите тренажёр.</p>
+    <dl>
+      <dt><code>demo</code></dt><dd>По правилам, без сети и ключей.</dd>
+      <dt><code>codex</code></dt><dd>Codex CLI с аккаунтом ChatGPT.</dd>
+      <dt><code>claude</code></dt><dd>Claude Code с аккаунтом Claude.</dd>
+      <dt><code>llm</code></dt><dd>Локальная модель или облачный API.</dd>
+    </dl>
+    <p>Для Codex CLI и Claude Code нужен интернет. Действуют лимиты аккаунта. Ключ API в тренажёре не требуется.</p>
+    <p>Готовые промпты для настройки есть в <code>README.md</code>. Не вводите ключи в диалоге.</p>
   </dialog>
 </body>
 </html>

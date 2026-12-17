@@ -1,4 +1,5 @@
 """Локальное приложение. python app.py"""
+import argparse
 from dataclasses import dataclass, field
 from pathlib import Path
 import secrets
@@ -19,7 +20,18 @@ from trainer.provider import get_model, ModelError
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = customer.PROFILE["max_turns"]
-MODEL = get_model()
+
+
+def startup_model():
+    if __name__ != "__main__":
+        return get_model()
+    parser = argparse.ArgumentParser(description="Тренажёр ипотечной консультации")
+    parser.add_argument("--mode", choices=("demo", "codex", "claude", "llm"),
+                        help="Выбрать режим только для этого запуска, без изменения .env.")
+    return get_model(parser.parse_args().mode)
+
+
+MODEL = startup_model()
 app = FastAPI(title="Ипотечная консультация", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")

@@ -1,4 +1,4 @@
-"""Единая граница между приложением и совместимым с Chat Completions сервером."""
+"""Выбор между локальными правилами, Chat Completions и CLI."""
 from dataclasses import dataclass, field
 import os
 from pathlib import Path
@@ -7,9 +7,8 @@ from urllib.parse import urlsplit
 from dotenv import load_dotenv
 import httpx
 
-
-class ModelError(RuntimeError):
-    """Сообщение без ключей, тела ответа и стенограммы."""
+from . import ModelError
+from .cli import CLIModel
 
 
 @dataclass(frozen=True)
@@ -45,13 +44,17 @@ class ChatModel:
             raise ModelError("Сервер не вернул текст в формате Chat Completions.") from None
 
 
-def get_model() -> ChatModel | None:
+def get_model(mode: str | None = None) -> ChatModel | CLIModel | None:
     load_dotenv(Path(__file__).resolve().parents[1] / ".env", interpolate=False)
-    mode = os.getenv("TRAINER_MODE", "demo").strip().lower()
+    if mode is None:
+        mode = os.getenv("TRAINER_MODE", "demo").strip().lower()
     if mode == "demo":
         return None
+    if mode in ("codex", "claude"):
+        # Настройки HTTP-сервера и его ключ не участвуют в запуске CLI.
+        return CLIModel(mode, os.getenv("TRAINER_CLI_MODEL", "").strip())
     if mode != "llm":
-        raise ValueError("TRAINER_MODE должен быть demo или llm.")
+        raise ValueError("TRAINER_MODE должен быть demo, codex, claude или llm.")
     url = os.getenv("TRAINER_BASE_URL", "").strip().rstrip("/")
     name = os.getenv("TRAINER_MODEL", "").strip()
     key = os.getenv("TRAINER_API_KEY", "").strip()
