@@ -95,7 +95,7 @@ def check(cases, llm=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Сверка оценщика с авторскими примерами.")
+    parser = argparse.ArgumentParser(description="Сверка оценок с эталонными ответами на контрольных диалогах.")
     parser.add_argument("--cases", type=Path, default=CASES, help="Путь к файлу JSONL")
     parser.add_argument("--model", action="store_true", help="Передать стенограммы настроенной модели")
     args = parser.parse_args(argv)
