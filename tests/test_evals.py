@@ -20,6 +20,15 @@ class RegressionTests(unittest.TestCase):
             self.assertEqual(metrics["recall"], 1)
             self.assertEqual(metrics["f1"], 1)
 
+    def test_concern_retry(self):
+        examples = {case["id"]: case for case in load_cases()}
+        before, after = examples["concern_before"], examples["concern_after"]
+        first, retry = before["history"], after["history"]
+        self.assertEqual(first[0], retry[0])
+        self.assertEqual(retry[1]["content"], first[1]["content"] + " Хватит ли вам тогда денег на ремонт?")
+        self.assertEqual([case["expect"]["C4.1"] for case in (before, after)], [1, 2])
+        self.assertEqual(check([before, after])["errors"], [])
+
     def test_flag_recall_and_f1(self):
         scores = binary_metrics([(True, True), (True, False), (False, True), (False, True)])
         self.assertEqual(scores["support"], 2)
