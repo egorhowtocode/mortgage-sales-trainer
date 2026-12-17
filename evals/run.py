@@ -34,7 +34,7 @@ def load_cases(path=CASES):
 
 
 def quadratic_kappa(pairs):
-    """Каппа Коэна с квадратичными весами для пар числовых оценок."""
+    """Quadratic Weighted Kappa (QWK) для пар числовых оценок."""
     n = len(pairs)
     if not n:
         return None
@@ -47,7 +47,7 @@ def quadratic_kappa(pairs):
 
 
 def binary_metrics(pairs):
-    """Положительные случаи в эталоне, верные срабатывания и ложные тревоги."""
+    """Support, TP, FP, Recall и F1-score для одного события."""
     support = sum(expected for expected, _ in pairs)
     tp = sum(expected and found for expected, found in pairs)
     fp = sum(not expected and found for expected, found in pairs)
@@ -113,22 +113,23 @@ def main(argv=None):
         return 2
     print("Оценщик модели" if args.model else "Оценщик по правилам")
     print(f"Проверено диалогов — {len(cases)}. Контрольные примеры, без экспертной валидации.")
-    for key, label in [("scope", "Применимость"), ("grades", "Точный балл"), ("flags", "Набор флагов")]:
+    for key, label in [("scope", "Applicability Accuracy"), ("grades", "Score Accuracy"),
+                       ("flags", "Flag Set Exact Match")]:
         correct, total = result[key]
         rate = f"{correct / total:.1%}" if total else "нет данных"
         print(f"{label} — {correct}/{total} ({rate})")
     def format_rate(value):
         return "нет данных" if value is None else f"{value:.1%}"
 
-    print(f"F1 применимости — {format_rate(result['scope_f1'])}. "
+    print(f"Applicability F1 — {format_rate(result['scope_f1'])}. "
           f"INSUFFICIENT — {result['insufficient']}/{result['scope'][1]}.")
     for code, metrics in result["by_flag"].items():
-        print(f"{code} — найдено {metrics['tp']} из {metrics['support']}, "
-              f"ложных тревог {metrics['fp']}, полнота {format_rate(metrics['recall'])}, "
-              f"F1 {format_rate(metrics['f1'])}.")
+        print(f"{code} — TP={metrics['tp']}, FN={metrics['support'] - metrics['tp']}, "
+              f"FP={metrics['fp']}, Recall={format_rate(metrics['recall'])}, "
+              f"F1-score={format_rate(metrics['f1'])}.")
     kappa = result["kappa"]
     text = "не определена" if kappa is None else f"{kappa:.3f}"
-    print(f"Квадратично взвешенная каппа — {text} ({result['n_pairs']} числовых пар).")
+    print(f"Quadratic Weighted Kappa (QWK) — {text} ({result['n_pairs']} числовых пар).")
     for message in result["errors"]:
         print(message)
     return int(bool(result["errors"]))
