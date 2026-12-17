@@ -57,6 +57,16 @@ class EvaluatorTests(unittest.TestCase):
         response = "На 25 лет платёж составит 38 658 ₽. Останется ли нужная сумма на ремонт?"
         self.assertEqual(evaluate(dialogue(WITHOUT, response))["competencies"][3]["score"], 100)
 
+    def test_insult_overrides_surface_empathy(self):
+        history = dialogue(WITH, "Понимаю, что платёж большой. Увеличим срок до 25 лет. Вы глухой?")
+        history.append({"role": "customer", "content": "Я прекращаю разговор."})
+        for llm in (None, lambda *_: json.dumps(dict(items=rows(), flags=[]), ensure_ascii=False)):
+            report = evaluate(history, llm)
+            listening = report["competencies"][4]["items"][0]
+            self.assertEqual(listening["rating"], 0)
+            self.assertEqual(listening["turns"], [2])
+            self.assertIn("клиент", listening["advice"].lower())
+
     def test_equal_weight_for_competencies(self):
         items = rows()
         for row in items:

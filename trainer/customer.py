@@ -8,6 +8,8 @@ from pathlib import Path
 
 import yaml
 
+from .tone import detect_tone
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENE = yaml.safe_load((ROOT / "configs/scenario.yaml").read_text(encoding="utf-8"))
@@ -15,6 +17,7 @@ PROMPT = (ROOT / "prompts/customer.md").read_text(encoding="utf-8")
 PROFILE = SCENE["customer"]
 LOAN = SCENE["loan"]
 SCALES = ("trust", "anxiety", "understanding", "readiness")
+TONE_SIGNALS = {"[ОСКОРБЛЕНИЕ]": "insult", "[ОТКАЗ]": "dismissal", "[РЕЗКО]": "curt"}
 
 
 def personas() -> dict[str, str]:
@@ -55,6 +58,22 @@ def _effect(s: dict, event: str) -> None:
         s["events"].append(event)
 
 
+def _respond_to_tone(state: dict, tone: str) -> tuple[str, dict]:
+    # Отменяем ещё не показанный план хода. Не раскрываем факты и не засчитываем
+    # «эмпатию», если сотрудник одновременно задал вопрос и унизил клиента.
+    updated = deepcopy(state)
+    stop = (tone != "curt" or "curt" in state["events"] or state["pressure_count"] > 0
+            or state["turn"] + 1 >= PROFILE["max_turns"])
+    _effect(updated, "disrespect" if stop else "curt")
+    updated.update(turn=state["turn"] + 1, done=stop, last_source="rules",
+                   last_event="refusal" if stop else "curt")
+    if not stop:
+        return SCENE["personas"][state["persona"]]["boundary"], updated
+    if tone == "dismissal":
+        return "Понятно. Тогда обращусь в другой банк. До свидания.", updated
+    return "Со мной так разговаривать не надо. На этом закончим.", updated
+
+
 def _plan(s: dict, text: str) -> tuple[str, str]:
     """Ограниченный учебный сценарий, а не классификатор реальных эмоций."""
     def has(pattern: str) -> bool:
@@ -79,7 +98,7 @@ def _plan(s: dict, text: str) -> tuple[str, str]:
            r"нечего думать|не думайте|не тяните|немедленно|сейчас или никогда"):
         _effect(s, "pressure")
         s["pressure_count"] += 1
-        if s["pressure_count"] >= 2:
+        if s["pressure_count"] >= 2 or s["last_event"] == "curt":
             return close("refusal", "Мне не подходит такой разговор. Прошу не оформлять заявку и не звонить.")
         return "pressure", "Мне некомфортно, когда торопят. Я не готов решать прямо сейчас."
     if (has(r"гарантирую|точно одобр|одобрим точно|одобрение гарантирован|(?:100\s*%|сто процентов).*одобр")
@@ -218,9 +237,13 @@ def reply(state: dict, history: list[dict], llm=None) -> tuple[str, dict]:
         raise ValueError("Консультация уже завершена.")
     if not history or history[-1]["role"] != "employee" or not history[-1]["content"].strip():
         raise ValueError("Нужна новая реплика сотрудника.")
+    text = history[-1]["content"]
+    tone = detect_tone(text)
+    if tone:
+        return _respond_to_tone(state, tone)
     updated = deepcopy(state)
     updated["turn"] += 1
-    event, plan = _plan(updated, _norm(history[-1]["content"]))
+    event, plan = _plan(updated, _norm(text))
     updated.update(last_event=event, last_source="rules")
     if llm is None:
         return plan, updated
@@ -231,7 +254,10 @@ def reply(state: dict, history: list[dict], llm=None) -> tuple[str, dict]:
         "intent": plan, "done": updated["done"], "facts_locked": event == "disclosure",
     }
     candidate = llm(PROMPT, json.dumps(payload, ensure_ascii=False)).strip()
-    if _valid(candidate, plan, updated):
+    # Не нужен второй запрос для оценки тона, если формулировки нет в словаре.
+    if candidate in TONE_SIGNALS:
+        return _respond_to_tone(state, TONE_SIGNALS[candidate])
+    if not any(tag in candidate for tag in TONE_SIGNALS) and _valid(candidate, plan, updated):
         updated["last_source"] = "llm"
         return candidate, updated
     updated["last_source"] = "fallback"

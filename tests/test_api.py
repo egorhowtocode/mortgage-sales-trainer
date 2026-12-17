@@ -84,6 +84,15 @@ class API(unittest.TestCase):
             self.post("finish", 404, id=b)
         self.assertNotIn(b, server.sessions)
 
+    def test_refusal_still_allows_feedback(self):
+        sid = self.post("start", persona="anxious")["id"]
+        session = self.post("message", id=sid, text="Если у вас нет денег, наш банк не для вас")
+        self.assertTrue(session["done"])
+        self.assertFalse(session["fallback"])
+        self.post("message", 409, id=sid, text="Вы глухой?")
+        report = self.post("finish", id=sid)["report"]
+        self.assertEqual(report["competencies"][4]["score"], 0)
+
     def test_minimal_pair(self):
         server.MODEL = MODEL  # Пример остаётся локальным даже при подключённом провайдере.
         pair = [self.post("example", compare=compare) for compare in (True, False)]

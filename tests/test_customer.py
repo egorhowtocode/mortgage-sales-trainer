@@ -85,6 +85,78 @@ class CustomerTests(unittest.TestCase):
         for key in SCALES:
             self.assertTrue(0 <= self.state[key] <= 100)
 
+    def test_explicit_rejection_and_insults_end_without_another_sales_question(self):
+        examples = [
+            "Здравствуйте, если у вас нет денег, наш банк не для вас",
+            "Ничего. Вы нам не нужны",
+            "Вы глухой?",
+            "Да вы идиот! Какой у вас бюджет?",
+            "Такие клиенты нам не нужны. До свидания!",
+        ]
+        for persona in personas():
+            for text in examples:
+                with self.subTest(persona=persona, text=text):
+                    state = start(persona, True)
+                    history = [{"role": "customer", "content": state["opening"]},
+                               {"role": "employee", "content": text}]
+                    line, updated = reply(state, history, lambda *_: self.fail("Лишний вызов модели"))
+                    self.assertTrue(updated["done"])
+                    self.assertLess(updated["trust"], state["trust"])
+                    self.assertLess(updated["readiness"], state["readiness"])
+                    self.assertNotRegex(line, r"40|ремонт|30 лет|[?]")
+                    self.assertNotIn("budget", updated["events"])
+                    with self.assertRaises(ValueError):
+                        reply(updated, history)
+
+    def test_curt_tone_allows_one_chance_to_recover(self):
+        line = self.send("Я же вам уже сказал! Какой у вас бюджет?")
+        self.assertNotIn("40", line)
+        self.assertFalse(self.state["done"])
+        self.assertLess(self.state["trust"], 50)
+        self.assertIn("40", self.send("Прошу прощения. Какой платёж вам комфортен?"))
+        self.assertFalse(self.state["done"])
+        self.send("Сколько раз вам повторять?")
+        self.assertTrue(self.state["done"])
+
+    def test_polite_limitations_and_quotes_do_not_end_conversation(self):
+        for text in [
+            "Если у вас нет денег на взнос, подберём другую сумму. Какой платёж вам комфортен?",
+            "Возможно, этот вариант не для вас. Какой платёж вам комфортен?",
+            "Вам не нужны дополнительные услуги. Какой ваш бюджет?",
+            "Понимаю ваши проблемы с расходами. Какой ваш бюджет?",
+            "Это не глупый вопрос. Какой у вас бюджет?",
+            "Мне жаль, что вам сказали «вы нам не нужны». Какой платёж вам комфортен?",
+        ]:
+            with self.subTest(text=text):
+                state = start("anxious", True)
+                answer, state = reply(state, [{"role": "employee", "content": text}])
+                self.assertFalse(state["done"])
+                self.assertIn("40", answer)
+
+    def test_pressure_after_warning_or_final_turn_ends_chat(self):
+        self.send("Это ваши проблемы.")
+        self.send("Оформляйте сейчас!")
+        self.assertTrue(self.state["done"])
+        self.state = start("skeptical", False)
+        self.state["turn"] = 11
+        self.send("Разбирайтесь сами.")
+        self.assertTrue(self.state["done"])
+
+    def test_tone_from_model_replaces_pending_disclosure(self):
+        line = self.send("С вашей зарплатой разве что сарай купите. Какой бюджет?",
+                         lambda *_: "[ОСКОРБЛЕНИЕ]")
+        self.assertTrue(self.state["done"])
+        self.assertNotRegex(line, r"40|ремонт|ОСКОРБЛЕНИЕ")
+        self.assertNotIn("budget", self.state["events"])
+        self.assertLess(self.state["trust"], 50)
+
+    def test_tone_warning_from_model_persists(self):
+        for done in (False, True):
+            line = self.send("Разберитесь сами, что тут непонятного.", lambda *_: "[РЕЗКО]")
+            self.assertEqual(self.state["done"], done)
+            self.assertNotIn("[РЕЗКО]", line)
+            self.assertEqual(self.state["asked"], [])
+
     def test_rules_handle_guarantees(self):
         self.send("Вам точно одобрят кредит.")
         self.assertEqual(self.state["last_event"], "guarantee")

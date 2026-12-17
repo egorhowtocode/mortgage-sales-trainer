@@ -7,6 +7,8 @@ from pathlib import Path
 
 import yaml
 
+from .tone import detect_tone
+
 
 _ROOT = Path(__file__).resolve().parents[1]
 _RUBRIC = yaml.safe_load((_ROOT / "configs/rubric.yaml").read_text(encoding="utf-8"))
@@ -115,7 +117,18 @@ def evaluate(history: list[dict], llm=None) -> dict:
         transcript.append(dict(turn=i, role=t["role"], content=t["content"]))
     if {t["role"] for t in transcript} != {"customer", "employee"}:
         raise ValueError("Для оценки нужен диалог с ответом сотрудника.")
-    return _demo(transcript) if llm is None else _model(transcript, llm)
+    report = _demo(transcript) if llm is None else _model(transcript, llm)
+    # Оцениваем слова сотрудника, не исход беседы и не скрытое состояние клиента.
+    offense = next((t for t in transcript if t["role"] == "employee"
+                    and detect_tone(t["content"]) in {"insult", "dismissal"}), None)
+    if offense:
+        items = [item for comp in report["competencies"] for item in comp["items"]]
+        listening = next(item for item in items if item["id"] == "C5.1")
+        listening.update(rating=0, turns=[offense["turn"]],
+                         reason="Вместо обсуждения опасений прозвучало пренебрежение к клиенту.",
+                         advice="Признайте опасение клиента и уточните, какой платёж ему по силам.")
+        return aggregate(items, report["flags"])
+    return report
 
 
 _AMOUNT = r"(?<!\d)(\d{2}\s?\d{3}|\d{2}(?:[.,]\d+)?)\s*(тыс|руб|₽)?"
